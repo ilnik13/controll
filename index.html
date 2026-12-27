@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Охота Крепкое</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #09090b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    pre {
+      font-size: min(2.3vw, 2.1vh);
+      line-height: 1.05;
+      font-weight: bold;
+      letter-spacing: 1px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+<pre id="screen"></pre>
+
+<script>
+const WIDTH = 68;
+const HEIGHT = 36;
+const LABEL_TEXT = "ОХОТА•КРЕПКОЕ•1.5Л•8.1%•";
+const BODY_TEXT = "8.1%•ПЭТ•1.5Л•";
+
+function buildProfile() {
+  const raw = [
+    [16.0, 0.0, "cap"], [16.0, 1.55, "cap"], [14.6, 1.58, "cap"],
+    [14.5, 1.45, "body"], [13.8, 1.48, "body"], [13.6, 1.75, "body"],
+    [13.3, 1.48, "body"], [11.8, 1.62, "body"],
+    [10.8, 2.35, "body"], [9.5, 3.65, "body"], [8.0, 4.75, "body"], [6.6, 5.20, "body"],
+    [6.5, 5.26, "gold"], [5.9, 5.26, "gold"],
+    [5.8, 5.26, "label"], [2.0, 5.26, "label"], [-1.8, 5.26, "label"],
+    [-1.9, 5.26, "gold"], [-2.5, 5.26, "gold"],
+    [-2.6, 5.20, "body"], [-4.2, 5.18, "body"], [-4.8, 4.85, "body"], [-5.4, 5.18, "body"],
+    [-7.2, 5.18, "body"], [-7.8, 4.85, "body"], [-8.4, 5.18, "body"], [-11.2, 5.15, "body"],
+    [-12.6, 4.75, "body"], [-13.5, 3.80, "body"], [-13.5, 0.0, "body"]
+  ];
+
+  const dense = [];
+  for (let i = 0; i < raw.length - 1; i++) {
+    const [y0, r0, z0] = raw[i];
+    const [y1, r1, z1] = raw[i + 1];
+    const steps = Math.max(1, Math.floor(Math.hypot(y1 - y0, r1 - r0) * 3.5));
+    for (let s = 0; s < steps; s++) {
+      const f = s / steps;
+      dense.push([y0 + (y1 - y0) * f, r0 + (r1 - r0) * f, z0]);
+    }
+  }
+  dense.push(raw[raw.length - 1]);
+
+  return dense.map(([y, r, zone], i) => {
+    const [yp, rp] = dense[Math.max(0, i - 1)];
+    const [yn, rn] = dense[Math.min(dense.length - 1, i + 1)];
+    let nr = -(yn - yp);
+    let ny = rn - rp;
+    const len = Math.hypot(nr, ny) || 1;
+    return { y, r, zone, nr: nr / len, ny: ny / len };
+  });
+}
+
+function generatePoints() {
+  const profile = buildProfile();
+  const points = [];
+  const stepsU = 96;
+  for (const p of profile) {
+    const ringSteps = p.r > 0.1 ? Math.max(12, Math.floor(stepsU * (p.r / 5.3))) : 1;
+    for (let i = 0; i < ringSteps; i++) {
+      const u = (i / ringSteps) * 2 * Math.PI;
+      const cu = Math.cos(u), su = Math.sin(u);
+      points.push({
+        px: p.r * cu, py: p.y, pz: p.r * su,
+        nx: p.nr * cu, ny: p.ny, nz: p.nr * su,
+        zone: p.zone, idxU: i, ringSteps
+      });
+    }
+  }
+  return points;
+}
+
+function getColor(zone, shade, spec) {
+  shade = Math.max(0.18, Math.min(1.0, shade));
+  let r, g, b;
+  if (zone === "cap") {
+    r = 215 * shade + 255 * spec; g = 25 * shade + 230 * spec; b = 25 * shade + 230 * spec;
+  } else if (zone === "label") {
+    r = 210 * shade + 150 * spec; g = 30 * shade + 105 * spec; b = 25 * shade + 70 * spec;
+  } else if (zone === "gold") {
+    r = 245 * shade + 125 * spec; g = 195 * shade + 120 * spec; b = 55 * shade + 100 * spec;
+  } else {
+    r = 135 * Math.pow(shade, 1.3) + 255 * spec;
+    g = 68 * Math.pow(shade, 1.5) + 235 * spec;
+    b = 18 * Math.pow(shade, 1.7) + 190 * spec;
+  }
+  return `rgb(${Math.min(255, r|0)},${Math.min(255, g|0)},${Math.min(255, b|0)})`;
+}
+
+const points = generatePoints();
+const screenEl = document.getElementById("screen");
+let t = 0;
+
+function render() {
+  const chars = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(" "));
+  const colors = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(null));
+  const zbuf = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(Infinity));
+
+  const spin = t * 1.4, tiltZ = 0.34, tiltX = 0.22 * Math.sin(t * 0.6);
+  const cs = Math.cos(spin), ss = Math.sin(spin);
+  const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
+  const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+
+  for (const p of points) {
+    const x1 = p.px * cs + p.pz * ss, z1 = -p.px * ss + p.pz * cs, y1 = p.py;
+    const nx1 = p.nx * cs + p.nz * ss, nz1 = -p.nx * ss + p.nz * cs, ny1 = p.ny;
+
+    const x2 = x1 * cz - y1 * sz, y2 = x1 * sz + y1 * cz, z2 = z1;
+    const nx2 = nx1 * cz - ny1 * sz, ny2 = nx1 * sz + ny1 * cz, nz2 = nz1;
+
+    const y3 = y2 * cx - z2 * sx, z3 = y2 * sx + z2 * cx, x3 = x2;
+    const ny3 = ny2 * cx - nz2 * sx, nz3 = ny2 * sx + nz2 * cx, nx3 = nx2;
+
+    const depth = 42.0 - z3;
+    if (depth <= 1) continue;
+
+    const scale = 42.0 / depth;
+    const sxPos = (WIDTH / 2 + x3 * scale * 1.9) | 0;
+    const syPos = (HEIGHT / 2 - y3 * scale * 0.95) | 0;
+
+    if (sxPos >= 0 && sxPos < WIDTH && syPos >= 0 && syPos < HEIGHT && depth < zbuf[syPos][sxPos]) {
+      zbuf[syPos][sxPos] = depth;
+      const light = nx3 * 0.45 + ny3 * 0.35 + nz3 * 0.82;
+      const shade = (light + 1.0) / 2.0;
+      const spec = Math.pow(Math.max(0.0, light), 14);
+
+      let ch;
+      if (p.zone === "cap") ch = "#";
+      else if (p.zone === "gold") ch = "=";
+      else if (p.zone === "label") {
+        const idx = ((p.idxU / p.ringSteps) * LABEL_TEXT.length * 2) | 0;
+        ch = LABEL_TEXT[idx % LABEL_TEXT.length];
+      } else {
+        ch = BODY_TEXT[(sxPos + syPos * 2) % BODY_TEXT.length];
+      }
+      chars[syPos][sxPos] = ch;
+      colors[syPos][sxPos] = getColor(p.zone, shade, spec);
+    }
+  }
+
+  let html = "";
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const c = colors[y][x];
+      html += c ? `<span style="color:${c}">${chars[y][x]}</span>` : " ";
+    }
+    html += "\n";
+  }
+  screenEl.innerHTML = html;
+  t += 0.03;
+  requestAnimationFrame(render);
+}
+
+render();
+</script>
+</body>
+</html>
