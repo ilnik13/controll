@@ -33,7 +33,6 @@
 <script>
 const screenEl = document.getElementById('canvas');
 
-// Динамическая сетка: на телефоне узкая (крупнее бутылка), на ПК широкая
 let width = 110;
 let height = 90;
 let charRatio = 0.6;
@@ -47,7 +46,7 @@ function updateLayout() {
     testSpan.style.visibility = 'hidden';
     testSpan.textContent = 'M';
     document.body.appendChild(testSpan);
-    charRatio = testSpan.getBoundingClientRect().width / 100;
+    charRatio = testSpan.getBoundingClientRect().width / 100 || 0.6;
     document.body.removeChild(testSpan);
 
     const isPortrait = window.innerHeight > window.innerWidth;
@@ -68,25 +67,23 @@ function updateLayout() {
 window.addEventListener('resize', updateLayout);
 updateLayout();
 
-// Классический силуэт стеклянной бутылки 0.45л с длинным горлышком
 const profile = [
-    [-0.98, 0.00], [-0.98, 0.115], [-0.93, 0.12],  // Кронен-пробка (зубчики)
-    [-0.92, 0.105], [-0.88, 0.105],                // Венчик под пробкой
-    [-0.86, 0.112], [-0.84, 0.102],                // Стеклянный ободок
-    [-0.72, 0.112],                                // Узкая часть горлышка
-    [-0.56, 0.135],                                // Расширение горлышка (кольеретка)
+    [-0.98, 0.00], [-0.98, 0.115], [-0.93, 0.12],
+    [-0.92, 0.105], [-0.88, 0.105],
+    [-0.86, 0.112], [-0.84, 0.102],
+    [-0.72, 0.112],
+    [-0.56, 0.135],
     [-0.42, 0.165],
-    [-0.30, 0.235],                                // Плавный переход в плечи
+    [-0.30, 0.235],
     [-0.20, 0.305],
-    [-0.12, 0.335],                                // Начало основной цилиндрической части
-    [ 0.78, 0.335],                                // Ровный стеклянный корпус
-    [ 0.88, 0.330],                                // Пятка бутылки
+    [-0.12, 0.335],
+    [ 0.78, 0.335],
+    [ 0.88, 0.330],
     [ 0.94, 0.305],
     [ 0.97, 0.240],
-    [ 0.97, 0.000]                                 // Дно
+    [ 0.97, 0.000]
 ];
 
-// Основная этикетка (оборачивается только спереди, сзади — чистое темное стекло)
 const mainLabel = [
     "  .==============================.  ",
     "  |   * КРЕПКОЕ * ВЫДЕРЖАННОЕ *  |  ",
@@ -101,7 +98,6 @@ const mainLabel = [
     "  '=============================='  "
 ];
 
-// Кольеретка (верхняя маленькая этикетка на горлышке)
 const neckLabel = [
     " .------------------. ",
     " |   ОХОТА  8.1%    | ",
@@ -110,12 +106,11 @@ const neckLabel = [
 
 const glassShades = " .:-=+*#%@";
 
-let angleY = -0.3; // Начинаем лицом к зрителю
+let angleY = -0.3;
 const tiltX = 0.25;
 const tiltZ = -0.22;
 
 function sampleLabel(art, u, v) {
-    // Этикетка занимает дугу ~150 градусов спереди (u от 0.28 до 0.72)
     if (u < 0.27 || u > 0.73) return null;
     const lu = (u - 0.27) / (0.73 - 0.27);
     const row = Math.min(art.length - 1, Math.max(0, Math.floor(v * art.length)));
@@ -134,7 +129,6 @@ function render() {
     const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
     const cosZ = Math.cos(tiltZ), sinZ = Math.sin(tiltZ);
 
-    // Плотный шаг исключает дырки и полосы
     for (let i = 0; i < profile.length - 1; i++) {
         const [y1, r1] = profile[i];
         const [y2, r2] = profile[i + 1];
@@ -162,7 +156,6 @@ function render() {
                 const x = r * cosT;
                 const z = r * sinT;
 
-                // Вращение Y -> наклон X -> наклон Z
                 const x1 = x * cosY - z * sinY;
                 const z1 = x * sinY + z * cosY;
 
@@ -176,7 +169,6 @@ function render() {
                 const zOffset = 2.55;
                 const invZ = 1 / (z2 + zOffset);
 
-                // Точная компенсация пропорций шрифта (1 / charRatio)
                 const scaleY = height * 0.47;
                 const scaleX = scaleY / charRatio;
 
@@ -188,7 +180,6 @@ function render() {
                     if (z2 > zBuffer[idx]) {
                         zBuffer[idx] = z2;
 
-                        // Нормаль для стеклянных бликов
                         const nx = nr * cosT;
                         const nz = nr * sinT;
                         const nx1 = nx * cosY - nz * sinY;
@@ -198,7 +189,6 @@ function render() {
                         const nx3 = nx1 * cosZ - ny2 * sinZ;
                         const ny3 = nx1 * sinZ + ny2 * cosZ;
 
-                        // Основной свет + резкий стеклянный блик (specular)
                         const diff = Math.max(0, nx3 * 0.55 - ny3 * 0.3 + nz2 * 0.78);
                         const spec = Math.pow(Math.max(0, nx3 * 0.45 - ny3 * 0.25 + nz2 * 0.85), 14);
                         const lum = Math.min(1, 0.14 + diff * 0.65 + spec * 0.65);
@@ -206,13 +196,10 @@ function render() {
                         let ch = glassShades[Math.floor(lum * (glassShades.length - 1))];
                         let color = '#6b2406';
 
-                        // 1. Кронен-пробка
                         if (y < -0.92) {
                             color = lum > 0.65 ? '#ff5544' : (lum > 0.38 ? '#cc1818' : '#770808');
                             ch = lum > 0.55 ? '#' : '+';
-                        }
-                        // 2. Кольеретка (наклейка на горлышке)
-                        else if (y >= -0.62 && y <= -0.45) {
+                        } else if (y >= -0.62 && y <= -0.45) {
                             const v = (y - (-0.62)) / (-0.45 - (-0.62));
                             const lCh = sampleLabel(neckLabel, 1 - u, v);
                             if (lCh !== null) {
@@ -225,13 +212,10 @@ function render() {
                                     color = '#420909';
                                 }
                             } else {
-                                // Стекло сзади горлышка
                                 color = spec > 0.35 ? '#ffd6a8' : (lum > 0.45 ? '#9c3d12' : '#4a1804');
                                 if (spec > 0.4) ch = '@';
                             }
-                        }
-                        // 3. Основная этикетка на корпусе
-                        else if (y >= 0.02 && y <= 0.62) {
+                        } else if (y >= 0.02 && y <= 0.62) {
                             const v = (y - 0.02) / (0.62 - 0.02);
                             const lCh = sampleLabel(mainLabel, 1 - u, v);
                             if (lCh !== null) {
@@ -244,3 +228,40 @@ function render() {
                                     } else {
                                         color = lum > 0.3 ? '#ff4433' : '#991515';
                                     }
+                                } else {
+                                    ch = '.';
+                                    color = lum > 0.45 ? '#4d0a0a' : '#290404';
+                                }
+                            } else {
+                                if (spec > 0.35) {
+                                    color = '#ffe0bd';
+                                    ch = '@';
+                                } else if (lum > 0.5) {
+                                    color = '#a34014';
+                                } else if (lum > 0.28) {
+                                    color = '#612106';
+                                } else {
+                                    color = '#300e02';
+                                }
+                            }
+                        } else {
+                            if (spec > 0.35) {
+                                color = '#ffe0bd';
+                                ch = '@';
+                            } else if (lum > 0.5) {
+                                color = '#a34014';
+                            } else if (lum > 0.28) {
+                                color = '#612106';
+                            } else {
+                                color = '#300e02';
+                            }
+                        }
+
+                        charBuffer[idx] = ch;
+                        colorBuffer[idx] = color;
+                    }
+                }
+            }
+        }
+    }
+
