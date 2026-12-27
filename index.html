@@ -2,26 +2,30 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Охота Крепкое 3D ASCII HD</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Охота Крепкое 3D ASCII</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
+            padding: 0;
             background-color: #000;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            width: 100vw;
+            height: 100dvh;
             overflow: hidden;
             font-family: 'Courier New', Courier, monospace;
         }
         #canvas {
-            /* Делаем символы мелкими и плотными для высокой детализации */
-            font-size: 7px;
-            line-height: 6.5px;
-            letter-spacing: 0.5px;
+            letter-spacing: 0px;
             white-space: pre;
             font-weight: bold;
             user-select: none;
+            text-align: center;
         }
     </style>
 </head>
@@ -31,50 +35,74 @@
 <script>
 const screenEl = document.getElementById('canvas');
 
-// Высокое разрешение сетки (в символах)
-const width = 140;
-const height = 115;
+const width = 120;
+const height = 85;
 
-// Профиль бутылки ПЭТ 1.5л (y: от -1.0 верх до +1.0 низ, r: радиус)
+// Автоподстройка размера шрифта под любой экран (ПК и телефон)
+function fitToScreen() {
+    // Измеряем реальную пропорцию символа Courier New (обычно ~0.6 от высоты)
+    const testSpan = document.createElement('span');
+    testSpan.style.fontFamily = "'Courier New', Courier, monospace";
+    testSpan.style.fontSize = '100px';
+    testSpan.style.fontWeight = 'bold';
+    testSpan.style.position = 'absolute';
+    testSpan.style.visibility = 'hidden';
+    testSpan.textContent = 'M';
+    document.body.appendChild(testSpan);
+    const charRatio = testSpan.getBoundingClientRect().width / 100;
+    document.body.removeChild(testSpan);
+
+    const vw = window.innerWidth * 0.96;
+    const vh = window.innerHeight * 0.94;
+
+    const fontByWidth = vw / (width * charRatio);
+    const fontByHeight = vh / height;
+    const fontSize = Math.max(2, Math.min(fontByWidth, fontByHeight));
+
+    screenEl.style.fontSize = fontSize + 'px';
+    screenEl.style.lineHeight = fontSize + 'px';
+}
+
+window.addEventListener('resize', fitToScreen);
+fitToScreen();
+
 const profile = [
-    [-0.98, 0.00], [-0.98, 0.13], [-0.91, 0.13], // Крышка
-    [-0.90, 0.145], [-0.88, 0.145], [-0.87, 0.125], // Стопорное кольцо
-    [-0.82, 0.125], // Горлышко
-    [-0.75, 0.16], [-0.62, 0.25], [-0.45, 0.36], [-0.32, 0.41], // Плечи
-    [-0.29, 0.39], [-0.27, 0.41], // Верхнее ребро жесткости
-    [-0.25, 0.41], // Начало этикетки
-    [ 0.22, 0.41], // Конец этикетки
-    [ 0.24, 0.39], [ 0.26, 0.41], // Нижнее ребро жесткости
-    [ 0.42, 0.41],
-    [ 0.45, 0.385], [ 0.48, 0.41], // Рельефное кольцо
-    [ 0.65, 0.41],
-    [ 0.68, 0.385], [ 0.71, 0.41], // Рельефное кольцо
-    [ 0.86, 0.40], [ 0.94, 0.35], [ 0.98, 0.25], [ 0.98, 0.00] // Дно
+    [-0.95, 0.00], [-0.95, 0.14], [-0.88, 0.14],
+    [-0.87, 0.155], [-0.85, 0.155], [-0.84, 0.135],
+    [-0.78, 0.135],
+    [-0.70, 0.19], [-0.55, 0.30], [-0.38, 0.42], [-0.28, 0.45],
+    [-0.25, 0.43], [-0.23, 0.45],
+    [-0.21, 0.45],
+    [ 0.25, 0.45],
+    [ 0.27, 0.43], [ 0.29, 0.45],
+    [ 0.45, 0.45],
+    [ 0.48, 0.42], [ 0.51, 0.45],
+    [ 0.68, 0.45],
+    [ 0.71, 0.42], [ 0.74, 0.45],
+    [ 0.88, 0.43], [ 0.94, 0.36], [ 0.96, 0.22], [ 0.96, 0.00]
 ];
 
-// Текстура этикетки (ASCII-рисунок, который обернется вокруг бутылки)
 const labelArt = [
-    "============================================================",
-    "  *  *  * КРЕПКОЕ ПИВО  *  *  * КРЕПКОЕ ПИВО  *  *  * ",
-    "------------------------------------------------------------",
-    "   #####   #   #   #####   #####    ###         [ 8.1% ]    ",
-    "  #     #   # #   #     #    #     #   #        КРЕПКОЕ     ",
-    "  #     #    #    #     #    #     #####       ---------    ",
-    "  #     #   # #   #     #    #     #   #        ПЭТ 1.5Л    ",
-    "   #####   #   #   #####     #     #   #                    ",
-    "------------------------------------------------------------",
-    "  *  *  *  ВЫДЕРЖАННЫЙ ВКУС  *  *  *  ОХОТА КРЕПКОЕ  *  *   ",
-    "============================================================"
+    "================================================================",
+    "   *  *  *  КРЕПКОЕ ПИВО  *  *  *  КРЕПКОЕ ПИВО  *  *  *  ",
+    "----------------------------------------------------------------",
+    "    ###   #   #   ###   #####    #          [ 8.1% ]            ",
+    "   #   #   # #   #   #    #     # #         КРЕПКОЕ             ",
+    "   #   #    #    #   #    #    #####       ---------            ",
+    "   #   #   # #   #   #    #    #   #        ПЭТ 1.5Л            ",
+    "    ###   #   #   ###     #    #   #                            ",
+    "----------------------------------------------------------------",
+    "   *  *  *  ВЫДЕРЖАННЫЙ ВКУС  *  *  *  ОХОТА КРЕПКОЕ  *  *   ",
+    "================================================================"
 ];
 
-// Градиент символов от тени к блику
 const shades = " .:-=+*#%@";
 
 let angleY = 0;
-let angleX = 0.15; // Легкий наклон для объема
+const tiltX = 0.32;
+const tiltZ = -0.25;
 
 function getLabelChar(u, v) {
-    // u от 0 до 1 (вокруг), v от 0 до 1 (высота этикетки)
     const row = Math.floor(v * labelArt.length);
     const line = labelArt[Math.min(labelArt.length - 1, Math.max(0, row))];
     const col = Math.floor(u * line.length) % line.length;
@@ -87,16 +115,15 @@ function render() {
     const colorBuffer = new Array(width * height).fill('#000');
 
     const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
-    const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+    const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
+    const cosZ = Math.cos(tiltZ), sinZ = Math.sin(tiltZ);
 
-    // Идем по сегментам профиля с мелким шагом для высокой детализации
     for (let i = 0; i < profile.length - 1; i++) {
         const [y1, r1] = profile[i];
         const [y2, r2] = profile[i + 1];
         const dist = Math.hypot(y2 - y1, r2 - r1);
-        const stepsY = Math.max(1, Math.ceil(dist * 160));
+        const stepsY = Math.max(1, Math.ceil(dist * 130));
 
-        // Нормаль сегмента для расчета освещения
         const ny0 = -(r2 - r1);
         const nr0 = (y2 - y1);
         const nLen = Math.hypot(ny0, nr0) || 1;
@@ -108,79 +135,73 @@ function render() {
             const y = y1 + (y2 - y1) * t;
             const r = r1 + (r2 - r1) * t;
 
-            // Шаг по окружности (чем больше, тем плотнее точки)
-            const stepsTheta = 160;
+            const stepsTheta = 150;
             for (let st = 0; st < stepsTheta; st++) {
                 const theta = (st / stepsTheta) * Math.PI * 2;
                 const cosT = Math.cos(theta);
                 const sinT = Math.sin(theta);
 
-                // Координаты точки 3D
                 const x = r * cosT;
                 const z = r * sinT;
 
-                // Вращение вокруг Y и X
                 const x1 = x * cosY - z * sinY;
                 const z1 = x * sinY + z * cosY;
+
                 const y2_rot = y * cosX - z1 * sinX;
                 const z2 = y * sinX + z1 * cosX;
 
-                // Перспектива и масштаб (делаем бутылку крупной)
-                const fov = 2.6;
-                const zOffset = 2.2;
+                const x3 = x1 * cosZ - y2_rot * sinZ;
+                const y3 = x1 * sinZ + y2_rot * cosZ;
+
+                const fov = 2.0;
+                const zOffset = 2.6;
                 const invZ = 1 / (z2 + zOffset);
 
-                const px = Math.floor(width / 2 + x1 * fov * invZ * (width * 0.45));
-                const py = Math.floor(height / 2 + y2_rot * fov * invZ * (height * 0.46));
+                const px = Math.floor(width / 2 + x3 * fov * invZ * (height * 0.48 * 1.75));
+                const py = Math.floor(height / 2 + y3 * fov * invZ * (height * 0.48));
 
                 if (px >= 0 && px < width && py >= 0 && py < height) {
                     const idx = py * width + px;
                     if (z2 > zBuffer[idx]) {
                         zBuffer[idx] = z2;
 
-                        // Вращение нормали для света
                         const nx = nr * cosT;
                         const nz = nr * sinT;
                         const nx1 = nx * cosY - nz * sinY;
                         const nz1 = nx * sinY + nz * cosY;
                         const ny2 = ny * cosX - nz1 * sinX;
                         const nz2 = ny * sinX + nz1 * cosX;
+                        const nx3 = nx1 * cosZ - ny2 * sinZ;
+                        const ny3 = nx1 * sinZ + ny2 * cosZ;
 
-                        // Источник света (спереди-справа-сверху)
-                        const light = nx1 * 0.65 - ny2 * 0.35 + nz2 * 0.68;
+                        const light = nx3 * 0.6 - ny3 * 0.35 + nz2 * 0.72;
                         const lum = Math.max(0.12, Math.min(1, (light + 0.6) / 1.5));
 
                         let ch = shades[Math.floor(lum * (shades.length - 1))];
-                        let color = '#8b2500'; // Темно-коричневый ПЭТ
+                        let color = '#8b2500';
 
-                        // Определение зоны бутылки (крышка, этикетка, пластик)
-                        if (y < -0.87) {
-                            // Красная крышка
-                            color = lum > 0.65 ? '#ff5555' : (lum > 0.35 ? '#cc1111' : '#770000');
+                        if (y < -0.84) {
+                            color = lum > 0.6 ? '#ff4444' : (lum > 0.35 ? '#cc1111' : '#770000');
                             ch = lum > 0.5 ? '#' : '+';
-                        } else if (y >= -0.25 && y <= 0.22) {
-                            // Этикетка
-                            const u = st / stepsTheta;
-                            const v = (y - (-0.25)) / (0.22 - (-0.25));
+                        } else if (y >= -0.21 && y <= 0.25) {
+                            const u = 1 - (st / stepsTheta);
+                            const v = (y - (-0.21)) / (0.25 - (-0.21));
                             const labelCh = getLabelChar(u, v);
 
                             if (labelCh !== ' ') {
                                 ch = labelCh;
-                                // Золотистый/красный текст этикетки
                                 if (labelCh === '#' || labelCh === '*' || labelCh === '8' || labelCh === '1' || labelCh === '%') {
-                                    color = lum > 0.4 ? '#ffcc00' : '#aa7700';
+                                    color = lum > 0.35 ? '#ffcc00' : '#aa7700';
                                 } else {
-                                    color = lum > 0.4 ? '#ff4433' : '#991111';
+                                    color = lum > 0.35 ? '#ff4433' : '#991111';
                                 }
                             } else {
-                                // Фон этикетки (темно-красный/бордовый)
-                                color = lum > 0.5 ? '#660000' : '#330000';
+                                color = lum > 0.5 ? '#550000' : '#2a0000';
                                 ch = '.';
                             }
                         } else {
-                            // Коричневый полупрозрачный пластик + блики
                             if (lum > 0.82) {
-                                color = '#ffaa66'; // Яркий блик на пластике
+                                color = '#ffaa66';
                                 ch = '@';
                             } else if (lum > 0.55) {
                                 color = '#b84a14';
@@ -199,7 +220,6 @@ function render() {
         }
     }
 
-    // Сборка HTML с группировкой одинаковых цветов (для высокой FPS)
     let html = '';
     for (let y = 0; y < height; y++) {
         let currentColor = null;
@@ -227,7 +247,7 @@ function render() {
     }
 
     screenEl.innerHTML = html;
-    angleY += 0.035;
+    angleY -= 0.03;
     requestAnimationFrame(render);
 }
 
