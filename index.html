@@ -1,267 +1,193 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Охота Крепкое — Стекло 3D ASCII</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #050505;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
-            height: 100dvh;
-            overflow: hidden;
-            font-family: 'Courier New', Courier, monospace;
-        }
-        #canvas {
-            letter-spacing: 0px;
-            white-space: pre;
-            font-weight: bold;
-            user-select: none;
-            text-align: center;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Охота Крепкое 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050505;display:flex;justify-content:center;align-items:center;width:100vw;height:100dvh;overflow:hidden;font-family:'Courier New',monospace}
+#c{white-space:pre;font-weight:700;user-select:none;text-align:center}
+</style>
 </head>
 <body>
-<div id="canvas"></div>
-
+<div id="c"></div>
 <script>
-const screenEl = document.getElementById('canvas');
+const el = document.getElementById('c');
+let W = 100, H = 85, ratio = 0.6;
 
-let width = 110;
-let height = 90;
-let charRatio = 0.6;
+function resize() {
+    const s = document.createElement('span');
+    s.style.cssText = "font:700 100px 'Courier New',monospace;position:absolute;visibility:hidden";
+    s.textContent = 'M';
+    document.body.appendChild(s);
+    ratio = s.getBoundingClientRect().width / 100 || 0.6;
+    document.body.removeChild(s);
 
-function updateLayout() {
-    const testSpan = document.createElement('span');
-    testSpan.style.fontFamily = "'Courier New', Courier, monospace";
-    testSpan.style.fontSize = '100px';
-    testSpan.style.fontWeight = 'bold';
-    testSpan.style.position = 'absolute';
-    testSpan.style.visibility = 'hidden';
-    testSpan.textContent = 'M';
-    document.body.appendChild(testSpan);
-    charRatio = testSpan.getBoundingClientRect().width / 100 || 0.6;
-    document.body.removeChild(testSpan);
-
-    const isPortrait = window.innerHeight > window.innerWidth;
-    width = isPortrait ? 68 : 115;
-    height = 92;
-
-    const vw = window.innerWidth * 0.96;
-    const vh = window.innerHeight * 0.94;
-
-    const fontByWidth = vw / (width * charRatio);
-    const fontByHeight = vh / height;
-    const fontSize = Math.max(3, Math.min(fontByWidth, fontByHeight));
-
-    screenEl.style.fontSize = fontSize + 'px';
-    screenEl.style.lineHeight = fontSize + 'px';
+    W = window.innerHeight > window.innerWidth ? 64 : 110;
+    H = 88;
+    const fs = Math.max(3, Math.min((window.innerWidth * 0.95) / (W * ratio), (window.innerHeight * 0.94) / H));
+    el.style.fontSize = fs + 'px';
+    el.style.lineHeight = fs + 'px';
 }
+window.addEventListener('resize', resize);
+resize();
 
-window.addEventListener('resize', updateLayout);
-updateLayout();
-
-const profile = [
-    [-0.98, 0.00], [-0.98, 0.115], [-0.93, 0.12],
-    [-0.92, 0.105], [-0.88, 0.105],
-    [-0.86, 0.112], [-0.84, 0.102],
-    [-0.72, 0.112],
-    [-0.56, 0.135],
-    [-0.42, 0.165],
-    [-0.30, 0.235],
-    [-0.20, 0.305],
-    [-0.12, 0.335],
-    [ 0.78, 0.335],
-    [ 0.88, 0.330],
-    [ 0.94, 0.305],
-    [ 0.97, 0.240],
-    [ 0.97, 0.000]
+const prof = [
+    [-.98,0],[-.98,.115],[-.93,.12],[-.92,.105],[-.88,.105],[-.86,.112],[-.84,.102],
+    [-.72,.112],[-.56,.135],[-.42,.165],[-.30,.235],[-.20,.305],[-.12,.335],
+    [.78,.335],[.88,.33],[.94,.305],[.97,.24],[.97,0]
 ];
 
-const mainLabel = [
-    "  .==============================.  ",
-    "  |   * КРЕПКОЕ * ВЫДЕРЖАННОЕ *  |  ",
-    "  |------------------------------|  ",
-    "  |   ###  #  #  ###  #####  #   |  ",
-    "  |  #   #  ##  #   #   #   # #  |  ",
-    "  |  #   #  ##  #   #   #  ##### |  ",
-    "  |   ###  #  #  ###    #  #   # |  ",
-    "  |------------------------------|  ",
-    "  |      КРЕПКОЕ   [ 8.1% ]      |  ",
-    "  |          0.45 Л              |  ",
-    "  '=============================='  "
+const lbl = [
+    " .============================. ",
+    " | * КРЕПКОЕ * ВЫДЕРЖАННОЕ *  | ",
+    " |----------------------------| ",
+    " |  ###  #  #  ###  #####  #  | ",
+    " | #   #  ##  #   #   #   # # | ",
+    " | #   #  ##  #   #   #  #####| ",
+    " |  ###  #  #  ###    #  #   #| ",
+    " |----------------------------| ",
+    " |     КРЕПКОЕ   [ 8.1% ]     | ",
+    " |         0.45 Л             | ",
+    " '============================' "
 ];
 
-const neckLabel = [
-    " .------------------. ",
-    " |   ОХОТА  8.1%    | ",
-    " '------------------' "
+const nLbl = [
+    " .----------------. ",
+    " |  ОХОТА  8.1%   | ",
+    " '----------------' "
 ];
 
-const glassShades = " .:-=+*#%@";
+const shades = " .:-=+*#%@";
+let ang = -0.3;
 
-let angleY = -0.3;
-const tiltX = 0.25;
-const tiltZ = -0.22;
-
-function sampleLabel(art, u, v) {
+function getLbl(art, u, v) {
     if (u < 0.27 || u > 0.73) return null;
-    const lu = (u - 0.27) / (0.73 - 0.27);
-    const row = Math.min(art.length - 1, Math.max(0, Math.floor(v * art.length)));
-    const line = art[row];
-    const col = Math.min(line.length - 1, Math.max(0, Math.floor(lu * line.length)));
-    return line[col];
+    const lu = (u - 0.27) / 0.46;
+    const r = Math.min(art.length - 1, Math.max(0, Math.floor(v * art.length)));
+    const c = Math.min(art[r].length - 1, Math.max(0, Math.floor(lu * art[r].length)));
+    return art[r][c];
 }
 
-function render() {
-    const size = width * height;
-    const zBuffer = new Float32Array(size).fill(-Infinity);
-    const charBuffer = new Array(size).fill(' ');
-    const colorBuffer = new Array(size).fill('#000');
+function frame() {
+    const sz = W * H;
+    const zb = new Float32Array(sz).fill(-Infinity);
+    const cb = new Array(sz).fill(' ');
+    const cl = new Array(sz).fill('');
 
-    const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
-    const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
-    const cosZ = Math.cos(tiltZ), sinZ = Math.sin(tiltZ);
+    const cY = Math.cos(ang), sY = Math.sin(ang);
+    const cX = Math.cos(0.25), sX = Math.sin(0.25);
+    const cZ = Math.cos(-0.22), sZ = Math.sin(-0.22);
 
-    for (let i = 0; i < profile.length - 1; i++) {
-        const [y1, r1] = profile[i];
-        const [y2, r2] = profile[i + 1];
-        const dist = Math.hypot(y2 - y1, r2 - r1);
-        const stepsY = Math.max(1, Math.ceil(dist * 180));
+    for (let i = 0; i < prof.length - 1; i++) {
+        const [y1, r1] = prof[i], [y2, r2] = prof[i + 1];
+        const syMax = Math.max(1, Math.ceil(Math.hypot(y2 - y1, r2 - r1) * 160));
+        const nL = Math.hypot(-(r2 - r1), y2 - y1) || 1;
+        const ny = -(r2 - r1) / nL, nr = (y2 - y1) / nL;
 
-        const ny0 = -(r2 - r1);
-        const nr0 = (y2 - y1);
-        const nLen = Math.hypot(ny0, nr0) || 1;
-        const ny = ny0 / nLen;
-        const nr = nr0 / nLen;
+        for (let sy = 0; sy <= syMax; sy++) {
+            const t = sy / syMax;
+            const y = y1 + (y2 - y1) * t, r = r1 + (r2 - r1) * t;
+            for (let st = 0; st < 200; st++) {
+                const u = st / 200, th = u * Math.PI * 2;
+                const cT = Math.cos(th), sT = Math.sin(th);
+                const x = r * cT, z = r * sT;
 
-        for (let sy = 0; sy <= stepsY; sy++) {
-            const t = sy / stepsY;
-            const y = y1 + (y2 - y1) * t;
-            const r = r1 + (r2 - r1) * t;
+                const x1 = x * cY - z * sY, z1 = x * sY + z * cY;
+                const y2r = y * cX - z1 * sX, z2 = y * sX + z1 * cX;
+                const x3 = x1 * cZ - y2r * sZ, y3 = x1 * sZ + y2r * cZ;
 
-            const stepsTheta = 220;
-            for (let st = 0; st < stepsTheta; st++) {
-                const u = st / stepsTheta;
-                const theta = u * Math.PI * 2;
-                const cosT = Math.cos(theta);
-                const sinT = Math.sin(theta);
+                const inv = 2.15 / (z2 + 2.55);
+                const scY = H * 0.47, scX = scY / ratio;
+                const px = Math.floor(W / 2 + x3 * inv * scX);
+                const py = Math.floor(H / 2 + y3 * inv * scY);
 
-                const x = r * cosT;
-                const z = r * sinT;
-
-                const x1 = x * cosY - z * sinY;
-                const z1 = x * sinY + z * cosY;
-
-                const y2_rot = y * cosX - z1 * sinX;
-                const z2 = y * sinX + z1 * cosX;
-
-                const x3 = x1 * cosZ - y2_rot * sinZ;
-                const y3 = x1 * sinZ + y2_rot * cosZ;
-
-                const fov = 2.15;
-                const zOffset = 2.55;
-                const invZ = 1 / (z2 + zOffset);
-
-                const scaleY = height * 0.47;
-                const scaleX = scaleY / charRatio;
-
-                const px = Math.floor(width / 2 + x3 * fov * invZ * scaleX);
-                const py = Math.floor(height / 2 + y3 * fov * invZ * scaleY);
-
-                if (px >= 0 && px < width && py >= 0 && py < height) {
-                    const idx = py * width + px;
-                    if (z2 > zBuffer[idx]) {
-                        zBuffer[idx] = z2;
-
-                        const nx = nr * cosT;
-                        const nz = nr * sinT;
-                        const nx1 = nx * cosY - nz * sinY;
-                        const nz1 = nx * sinY + nz * cosY;
-                        const ny2 = ny * cosX - nz1 * sinX;
-                        const nz2 = ny * sinX + nz1 * cosX;
-                        const nx3 = nx1 * cosZ - ny2 * sinZ;
-                        const ny3 = nx1 * sinZ + ny2 * cosZ;
+                if (px >= 0 && px < W && py >= 0 && py < H) {
+                    const idx = py * W + px;
+                    if (z2 > zb[idx]) {
+                        zb[idx] = z2;
+                        const nx = nr * cT, nz = nr * sT;
+                        const nx1 = nx * cY - nz * sY, nz1 = nx * sY + nz * cY;
+                        const ny2 = ny * cX - nz1 * sX, nz2 = ny * sX + nz1 * cX;
+                        const nx3 = nx1 * cZ - ny2 * sZ, ny3 = nx1 * sZ + ny2 * cZ;
 
                         const diff = Math.max(0, nx3 * 0.55 - ny3 * 0.3 + nz2 * 0.78);
                         const spec = Math.pow(Math.max(0, nx3 * 0.45 - ny3 * 0.25 + nz2 * 0.85), 14);
                         const lum = Math.min(1, 0.14 + diff * 0.65 + spec * 0.65);
 
-                        let ch = glassShades[Math.floor(lum * (glassShades.length - 1))];
-                        let color = '#6b2406';
+                        let ch = shades[Math.floor(lum * 9)], col = '#612106';
 
                         if (y < -0.92) {
-                            color = lum > 0.65 ? '#ff5544' : (lum > 0.38 ? '#cc1818' : '#770808');
+                            col = lum > 0.65 ? '#ff5544' : (lum > 0.38 ? '#cc1818' : '#770808');
                             ch = lum > 0.55 ? '#' : '+';
                         } else if (y >= -0.62 && y <= -0.45) {
-                            const v = (y - (-0.62)) / (-0.45 - (-0.62));
-                            const lCh = sampleLabel(neckLabel, 1 - u, v);
-                            if (lCh !== null) {
-                                if (lCh !== ' ') {
-                                    ch = lCh;
-                                    color = (lCh === '.' || lCh === '-' || lCh === '|' || lCh === "'")
-                                        ? '#d49b00' : '#ff3b2f';
-                                } else {
-                                    ch = ':';
-                                    color = '#420909';
-                                }
+                            const l = getLbl(nLbl, 1 - u, (y + 0.62) / 0.17);
+                            if (l !== null) {
+                                ch = l === ' ' ? ':' : l;
+                                col = l === ' ' ? '#420909' : ((l === '.' || l === '-' || l === '|' || l === "'") ? '#d49b00' : '#ff3b2f');
                             } else {
-                                color = spec > 0.35 ? '#ffd6a8' : (lum > 0.45 ? '#9c3d12' : '#4a1804');
+                                col = spec > 0.35 ? '#ffd6a8' : (lum > 0.45 ? '#9c3d12' : '#4a1804');
                                 if (spec > 0.4) ch = '@';
                             }
                         } else if (y >= 0.02 && y <= 0.62) {
-                            const v = (y - 0.02) / (0.62 - 0.02);
-                            const lCh = sampleLabel(mainLabel, 1 - u, v);
-                            if (lCh !== null) {
-                                if (lCh !== ' ') {
-                                    ch = lCh;
-                                    if (lCh === '#' || lCh === '*' || lCh === '8' || lCh === '1' || lCh === '%') {
-                                        color = lum > 0.3 ? '#ffd000' : '#9e7b00';
-                                    } else if (lCh === '=' || lCh === '-' || lCh === '|' || lCh === '.' || lCh === "'") {
-                                        color = '#b8251a';
-                                    } else {
-                                        color = lum > 0.3 ? '#ff4433' : '#991515';
-                                    }
-                                } else {
-                                    ch = '.';
-                                    color = lum > 0.45 ? '#4d0a0a' : '#290404';
+                            const l = getLbl(lbl, 1 - u, (y - 0.02) / 0.60);
+                            if (l !== null) {
+                                if (l === ' ') { ch = '.'; col = lum > 0.45 ? '#4d0a0a' : '#290404'; }
+                                else {
+                                    ch = l;
+                                    col = ('#*81%'.includes(l)) ? (lum > 0.3 ? '#ffd000' : '#9e7b00') :
+                                          (('=-|.\''.includes(l)) ? '#b8251a' : (lum > 0.3 ? '#ff4433' : '#991515'));
                                 }
                             } else {
-                                if (spec > 0.35) {
-                                    color = '#ffe0bd';
-                                    ch = '@';
-                                } else if (lum > 0.5) {
-                                    color = '#a34014';
-                                } else if (lum > 0.28) {
-                                    color = '#612106';
-                                } else {
-                                    color = '#300e02';
-                                }
+                                col = spec > 0.35 ? '#ffe0bd' : (lum > 0.5 ? '#a34014' : (lum > 0.28 ? '#612106' : '#300e02'));
+                                if (spec > 0.35) ch = '@';
                             }
                         } else {
-                            if (spec > 0.35) {
-                                color = '#ffe0bd';
-                                ch = '@';
-                            } else if (lum > 0.5) {
-                                color = '#a34014';
-                            } else if (lum > 0.28) {
-                                color = '#612106';
-                            } else {
-                                color = '#300e02';
-                            }
+                            col = spec > 0.35 ? '#ffe0bd' : (lum > 0.5 ? '#a34014' : (lum > 0.28 ? '#612106' : '#300e02'));
+                            if (spec > 0.35) ch = '@';
                         }
-
-                        charBuffer[idx] = ch;
-                        colorBuffer[idx] = color;
+                        cb[idx] = ch;
+                        cl[idx] = col;
                     }
                 }
             }
         }
     }
 
+    const frag = document.createDocumentFragment();
+    for (let y = 0; y < H; y++) {
+        let curCol = '', buf = '';
+        for (let x = 0; x < W; x++) {
+            const idx = y * W + x, ch = cb[idx], col = ch === ' ' ? '' : cl[idx];
+            if (col !== curCol) {
+                if (buf) {
+                    if (curCol) {
+                        const sp = document.createElement('span');
+                        sp.style.color = curCol;
+                        sp.textContent = buf;
+                        frag.appendChild(sp);
+                    } else frag.appendChild(document.createTextNode(buf));
+                }
+                curCol = col;
+                buf = ch;
+            } else buf += ch;
+        }
+        if (buf) {
+            if (curCol) {
+                const sp = document.createElement('span');
+                sp.style.color = curCol;
+                sp.textContent = buf;
+                frag.appendChild(sp);
+            } else frag.appendChild(document.createTextNode(buf));
+        }
+        frag.appendChild(document.createTextNode('\n'));
+    }
+    el.replaceChildren(frag);
+    ang -= 0.028;
+    requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
