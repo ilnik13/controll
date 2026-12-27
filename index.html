@@ -3,15 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Охота Крепкое 3D ASCII</title>
+    <title>Охота Крепкое — Стекло 3D ASCII</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             padding: 0;
-            background-color: #000;
+            background-color: #050505;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -35,12 +33,12 @@
 <script>
 const screenEl = document.getElementById('canvas');
 
-const width = 120;
-const height = 85;
+// Динамическая сетка: на телефоне узкая (крупнее бутылка), на ПК широкая
+let width = 110;
+let height = 90;
+let charRatio = 0.6;
 
-// Автоподстройка размера шрифта под любой экран (ПК и телефон)
-function fitToScreen() {
-    // Измеряем реальную пропорцию символа Courier New (обычно ~0.6 от высоты)
+function updateLayout() {
     const testSpan = document.createElement('span');
     testSpan.style.fontFamily = "'Courier New', Courier, monospace";
     testSpan.style.fontSize = '100px';
@@ -49,80 +47,99 @@ function fitToScreen() {
     testSpan.style.visibility = 'hidden';
     testSpan.textContent = 'M';
     document.body.appendChild(testSpan);
-    const charRatio = testSpan.getBoundingClientRect().width / 100;
+    charRatio = testSpan.getBoundingClientRect().width / 100;
     document.body.removeChild(testSpan);
+
+    const isPortrait = window.innerHeight > window.innerWidth;
+    width = isPortrait ? 68 : 115;
+    height = 92;
 
     const vw = window.innerWidth * 0.96;
     const vh = window.innerHeight * 0.94;
 
     const fontByWidth = vw / (width * charRatio);
     const fontByHeight = vh / height;
-    const fontSize = Math.max(2, Math.min(fontByWidth, fontByHeight));
+    const fontSize = Math.max(3, Math.min(fontByWidth, fontByHeight));
 
     screenEl.style.fontSize = fontSize + 'px';
     screenEl.style.lineHeight = fontSize + 'px';
 }
 
-window.addEventListener('resize', fitToScreen);
-fitToScreen();
+window.addEventListener('resize', updateLayout);
+updateLayout();
 
+// Классический силуэт стеклянной бутылки 0.45л с длинным горлышком
 const profile = [
-    [-0.95, 0.00], [-0.95, 0.14], [-0.88, 0.14],
-    [-0.87, 0.155], [-0.85, 0.155], [-0.84, 0.135],
-    [-0.78, 0.135],
-    [-0.70, 0.19], [-0.55, 0.30], [-0.38, 0.42], [-0.28, 0.45],
-    [-0.25, 0.43], [-0.23, 0.45],
-    [-0.21, 0.45],
-    [ 0.25, 0.45],
-    [ 0.27, 0.43], [ 0.29, 0.45],
-    [ 0.45, 0.45],
-    [ 0.48, 0.42], [ 0.51, 0.45],
-    [ 0.68, 0.45],
-    [ 0.71, 0.42], [ 0.74, 0.45],
-    [ 0.88, 0.43], [ 0.94, 0.36], [ 0.96, 0.22], [ 0.96, 0.00]
+    [-0.98, 0.00], [-0.98, 0.115], [-0.93, 0.12],  // Кронен-пробка (зубчики)
+    [-0.92, 0.105], [-0.88, 0.105],                // Венчик под пробкой
+    [-0.86, 0.112], [-0.84, 0.102],                // Стеклянный ободок
+    [-0.72, 0.112],                                // Узкая часть горлышка
+    [-0.56, 0.135],                                // Расширение горлышка (кольеретка)
+    [-0.42, 0.165],
+    [-0.30, 0.235],                                // Плавный переход в плечи
+    [-0.20, 0.305],
+    [-0.12, 0.335],                                // Начало основной цилиндрической части
+    [ 0.78, 0.335],                                // Ровный стеклянный корпус
+    [ 0.88, 0.330],                                // Пятка бутылки
+    [ 0.94, 0.305],
+    [ 0.97, 0.240],
+    [ 0.97, 0.000]                                 // Дно
 ];
 
-const labelArt = [
-    "================================================================",
-    "   *  *  *  КРЕПКОЕ ПИВО  *  *  *  КРЕПКОЕ ПИВО  *  *  *  ",
-    "----------------------------------------------------------------",
-    "    ###   #   #   ###   #####    #          [ 8.1% ]            ",
-    "   #   #   # #   #   #    #     # #         КРЕПКОЕ             ",
-    "   #   #    #    #   #    #    #####       ---------            ",
-    "   #   #   # #   #   #    #    #   #        ПЭТ 1.5Л            ",
-    "    ###   #   #   ###     #    #   #                            ",
-    "----------------------------------------------------------------",
-    "   *  *  *  ВЫДЕРЖАННЫЙ ВКУС  *  *  *  ОХОТА КРЕПКОЕ  *  *   ",
-    "================================================================"
+// Основная этикетка (оборачивается только спереди, сзади — чистое темное стекло)
+const mainLabel = [
+    "  .==============================.  ",
+    "  |   * КРЕПКОЕ * ВЫДЕРЖАННОЕ *  |  ",
+    "  |------------------------------|  ",
+    "  |   ###  #  #  ###  #####  #   |  ",
+    "  |  #   #  ##  #   #   #   # #  |  ",
+    "  |  #   #  ##  #   #   #  ##### |  ",
+    "  |   ###  #  #  ###    #  #   # |  ",
+    "  |------------------------------|  ",
+    "  |      КРЕПКОЕ   [ 8.1% ]      |  ",
+    "  |          0.45 Л              |  ",
+    "  '=============================='  "
 ];
 
-const shades = " .:-=+*#%@";
+// Кольеретка (верхняя маленькая этикетка на горлышке)
+const neckLabel = [
+    " .------------------. ",
+    " |   ОХОТА  8.1%    | ",
+    " '------------------' "
+];
 
-let angleY = 0;
-const tiltX = 0.32;
-const tiltZ = -0.25;
+const glassShades = " .:-=+*#%@";
 
-function getLabelChar(u, v) {
-    const row = Math.floor(v * labelArt.length);
-    const line = labelArt[Math.min(labelArt.length - 1, Math.max(0, row))];
-    const col = Math.floor(u * line.length) % line.length;
+let angleY = -0.3; // Начинаем лицом к зрителю
+const tiltX = 0.25;
+const tiltZ = -0.22;
+
+function sampleLabel(art, u, v) {
+    // Этикетка занимает дугу ~150 градусов спереди (u от 0.28 до 0.72)
+    if (u < 0.27 || u > 0.73) return null;
+    const lu = (u - 0.27) / (0.73 - 0.27);
+    const row = Math.min(art.length - 1, Math.max(0, Math.floor(v * art.length)));
+    const line = art[row];
+    const col = Math.min(line.length - 1, Math.max(0, Math.floor(lu * line.length)));
     return line[col];
 }
 
 function render() {
-    const zBuffer = new Float32Array(width * height).fill(-Infinity);
-    const charBuffer = new Array(width * height).fill(' ');
-    const colorBuffer = new Array(width * height).fill('#000');
+    const size = width * height;
+    const zBuffer = new Float32Array(size).fill(-Infinity);
+    const charBuffer = new Array(size).fill(' ');
+    const colorBuffer = new Array(size).fill('#000');
 
     const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
     const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
     const cosZ = Math.cos(tiltZ), sinZ = Math.sin(tiltZ);
 
+    // Плотный шаг исключает дырки и полосы
     for (let i = 0; i < profile.length - 1; i++) {
         const [y1, r1] = profile[i];
         const [y2, r2] = profile[i + 1];
         const dist = Math.hypot(y2 - y1, r2 - r1);
-        const stepsY = Math.max(1, Math.ceil(dist * 130));
+        const stepsY = Math.max(1, Math.ceil(dist * 180));
 
         const ny0 = -(r2 - r1);
         const nr0 = (y2 - y1);
@@ -135,15 +152,17 @@ function render() {
             const y = y1 + (y2 - y1) * t;
             const r = r1 + (r2 - r1) * t;
 
-            const stepsTheta = 150;
+            const stepsTheta = 220;
             for (let st = 0; st < stepsTheta; st++) {
-                const theta = (st / stepsTheta) * Math.PI * 2;
+                const u = st / stepsTheta;
+                const theta = u * Math.PI * 2;
                 const cosT = Math.cos(theta);
                 const sinT = Math.sin(theta);
 
                 const x = r * cosT;
                 const z = r * sinT;
 
+                // Вращение Y -> наклон X -> наклон Z
                 const x1 = x * cosY - z * sinY;
                 const z1 = x * sinY + z * cosY;
 
@@ -153,18 +172,23 @@ function render() {
                 const x3 = x1 * cosZ - y2_rot * sinZ;
                 const y3 = x1 * sinZ + y2_rot * cosZ;
 
-                const fov = 2.0;
-                const zOffset = 2.6;
+                const fov = 2.15;
+                const zOffset = 2.55;
                 const invZ = 1 / (z2 + zOffset);
 
-                const px = Math.floor(width / 2 + x3 * fov * invZ * (height * 0.48 * 1.75));
-                const py = Math.floor(height / 2 + y3 * fov * invZ * (height * 0.48));
+                // Точная компенсация пропорций шрифта (1 / charRatio)
+                const scaleY = height * 0.47;
+                const scaleX = scaleY / charRatio;
+
+                const px = Math.floor(width / 2 + x3 * fov * invZ * scaleX);
+                const py = Math.floor(height / 2 + y3 * fov * invZ * scaleY);
 
                 if (px >= 0 && px < width && py >= 0 && py < height) {
                     const idx = py * width + px;
                     if (z2 > zBuffer[idx]) {
                         zBuffer[idx] = z2;
 
+                        // Нормаль для стеклянных бликов
                         const nx = nr * cosT;
                         const nz = nr * sinT;
                         const nx1 = nx * cosY - nz * sinY;
@@ -174,84 +198,49 @@ function render() {
                         const nx3 = nx1 * cosZ - ny2 * sinZ;
                         const ny3 = nx1 * sinZ + ny2 * cosZ;
 
-                        const light = nx3 * 0.6 - ny3 * 0.35 + nz2 * 0.72;
-                        const lum = Math.max(0.12, Math.min(1, (light + 0.6) / 1.5));
+                        // Основной свет + резкий стеклянный блик (specular)
+                        const diff = Math.max(0, nx3 * 0.55 - ny3 * 0.3 + nz2 * 0.78);
+                        const spec = Math.pow(Math.max(0, nx3 * 0.45 - ny3 * 0.25 + nz2 * 0.85), 14);
+                        const lum = Math.min(1, 0.14 + diff * 0.65 + spec * 0.65);
 
-                        let ch = shades[Math.floor(lum * (shades.length - 1))];
-                        let color = '#8b2500';
+                        let ch = glassShades[Math.floor(lum * (glassShades.length - 1))];
+                        let color = '#6b2406';
 
-                        if (y < -0.84) {
-                            color = lum > 0.6 ? '#ff4444' : (lum > 0.35 ? '#cc1111' : '#770000');
-                            ch = lum > 0.5 ? '#' : '+';
-                        } else if (y >= -0.21 && y <= 0.25) {
-                            const u = 1 - (st / stepsTheta);
-                            const v = (y - (-0.21)) / (0.25 - (-0.21));
-                            const labelCh = getLabelChar(u, v);
-
-                            if (labelCh !== ' ') {
-                                ch = labelCh;
-                                if (labelCh === '#' || labelCh === '*' || labelCh === '8' || labelCh === '1' || labelCh === '%') {
-                                    color = lum > 0.35 ? '#ffcc00' : '#aa7700';
+                        // 1. Кронен-пробка
+                        if (y < -0.92) {
+                            color = lum > 0.65 ? '#ff5544' : (lum > 0.38 ? '#cc1818' : '#770808');
+                            ch = lum > 0.55 ? '#' : '+';
+                        }
+                        // 2. Кольеретка (наклейка на горлышке)
+                        else if (y >= -0.62 && y <= -0.45) {
+                            const v = (y - (-0.62)) / (-0.45 - (-0.62));
+                            const lCh = sampleLabel(neckLabel, 1 - u, v);
+                            if (lCh !== null) {
+                                if (lCh !== ' ') {
+                                    ch = lCh;
+                                    color = (lCh === '.' || lCh === '-' || lCh === '|' || lCh === "'")
+                                        ? '#d49b00' : '#ff3b2f';
                                 } else {
-                                    color = lum > 0.35 ? '#ff4433' : '#991111';
+                                    ch = ':';
+                                    color = '#420909';
                                 }
                             } else {
-                                color = lum > 0.5 ? '#550000' : '#2a0000';
-                                ch = '.';
-                            }
-                        } else {
-                            if (lum > 0.82) {
-                                color = '#ffaa66';
-                                ch = '@';
-                            } else if (lum > 0.55) {
-                                color = '#b84a14';
-                            } else if (lum > 0.3) {
-                                color = '#702608';
-                            } else {
-                                color = '#3d1202';
+                                // Стекло сзади горлышка
+                                color = spec > 0.35 ? '#ffd6a8' : (lum > 0.45 ? '#9c3d12' : '#4a1804');
+                                if (spec > 0.4) ch = '@';
                             }
                         }
-
-                        charBuffer[idx] = ch;
-                        colorBuffer[idx] = color;
-                    }
-                }
-            }
-        }
-    }
-
-    let html = '';
-    for (let y = 0; y < height; y++) {
-        let currentColor = null;
-        for (let x = 0; x < width; x++) {
-            const idx = y * width + x;
-            const ch = charBuffer[idx];
-            const col = colorBuffer[idx];
-            if (ch === ' ') {
-                if (currentColor !== null) {
-                    html += '</span>';
-                    currentColor = null;
-                }
-                html += ' ';
-            } else {
-                if (col !== currentColor) {
-                    if (currentColor !== null) html += '</span>';
-                    html += `<span style="color:${col}">`;
-                    currentColor = col;
-                }
-                html += ch;
-            }
-        }
-        if (currentColor !== null) html += '</span>';
-        html += '\n';
-    }
-
-    screenEl.innerHTML = html;
-    angleY -= 0.03;
-    requestAnimationFrame(render);
-}
-
-render();
-</script>
-</body>
-</html>
+                        // 3. Основная этикетка на корпусе
+                        else if (y >= 0.02 && y <= 0.62) {
+                            const v = (y - 0.02) / (0.62 - 0.02);
+                            const lCh = sampleLabel(mainLabel, 1 - u, v);
+                            if (lCh !== null) {
+                                if (lCh !== ' ') {
+                                    ch = lCh;
+                                    if (lCh === '#' || lCh === '*' || lCh === '8' || lCh === '1' || lCh === '%') {
+                                        color = lum > 0.3 ? '#ffd000' : '#9e7b00';
+                                    } else if (lCh === '=' || lCh === '-' || lCh === '|' || lCh === '.' || lCh === "'") {
+                                        color = '#b8251a';
+                                    } else {
+                                        color = lum > 0.3 ? '#ff4433' : '#991515';
+                                    }
